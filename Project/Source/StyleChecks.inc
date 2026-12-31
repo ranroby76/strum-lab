@@ -2,9 +2,15 @@
  const auto& lib=library();
  auto apart=[](const Settings& x,int a,const Settings& y,int b){for(int p=0;p<7;p++)for(int f=0;f<2;f++)if(!x.forStyle(a,p)[f].sameHits(y.forStyle(b,p)[f]))return true;return false;};
  {// Nothing above 95. Soft strokes stay, and a stroke that was harder than another still is.
-  auto loud=std::make_unique<Pattern>(),now=std::make_unique<Pattern>();int softer=0,most=0,moved=0;
+  auto loud=std::make_unique<Pattern>(),now=std::make_unique<Pattern>();int softer=0,most=0,moved=0,asSaved=0;
+  // A rhythm that ships as the user saved it is not the one in the program. presets.cjs writes the list.
+  StringArray saved;if(const auto path=SystemStats::getEnvironmentVariable("FANAN_SAVED",{});path.isNotEmpty()){CHECK(File(path).existsAsFile());File(path).readLines(saved);saved.removeEmptyStrings();}
   for(int id=0;id<lib.size();id++){
    int top=0,was=0;
+   if(lib[id].filed&&saved.contains(lib[id].name)){
+    for(int p=0;p<7;p++)for(int f=0;f<2;f++){now->restore(id,p,f!=0);for(auto& row:now->grid)for(auto& c:row)CHECK(c[Velocity]<=hardest);for(unsigned t:now->score())CHECK(RollNote::unpack(t).velocity<=hardest);}
+    ++asSaved;std::cout<<"A rhythm as saved: "<<lib[id].name<<std::endl;continue;
+   }
    for(int p=0;p<7;p++)for(int f=0;f<2;f++){
     // A Part with a new text is measured against that text, and has nothing to compare.
     if(Pattern::rewritten(id,p,f!=0)){now->restore(id,p,f!=0);for(auto& row:now->grid)for(auto& c:row)CHECK(c[Velocity]<=hardest);continue;}
@@ -14,11 +20,12 @@
      // A stroke of an arpeggio is a note now, just as hard.
      if(x&&!y){CHECK(pickedStroke(k,a[Strings])&&now->hasTones());bool there=false;for(unsigned t:now->score()){const auto n=RollNote::unpack(t);there=there||(n.at==i&&n.pitch==stringTone(id,a[Strings])&&n.velocity<=hardest);}CHECK(there);was=std::max(was,x);++moved;continue;}
      CHECK((x>0)==(y>0)&&y<=hardest&&y<=x&&(x>60||x==y)&&y==Pattern::gentle(x,Pattern::strongest(id)));top=std::max(top,y);was=std::max(was,x);
-     for(int j=0;j<laneCount;j++)CHECK(j==Velocity||a[j]==b[j]);
+     for(int j=0;j<laneCount;j++)if(j!=Velocity&&a[j]!=b[j]){std::cerr<<lib[id].name<<", "<<parts[p]<<(f?" fill":"")<<std::endl;CHECK(false);}
     }
    }
    CHECK(was<=Pattern::strongest(id)&&top<=hardest);softer+=was>hardest;most=std::max(most,was);
   }
+  if(std::any_of(lib.entries.begin(),lib.entries.end(),[](const auto& e){return e.filed;}))CHECK(asSaved==saved.size());
   for(int top=96;top<128;top++)for(int v=1;v<=top;v++)CHECK(Pattern::gentle(v,top)>=Pattern::gentle(v-1,top)&&Pattern::gentle(top,top)==hardest);
   std::cout<<"No velocity above "<<hardest<<". "<<softer<<" of "<<lib.size()<<" styles reached up to "<<most<<", "<<moved<<" strokes became notes"<<std::endl;
  }

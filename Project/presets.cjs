@@ -231,6 +231,8 @@ const folder='Presets',used=new Set(),files=new Map();
  for(const [name,data] of files){const file=path.join(top,folder,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,data)}
  console.log(`${folder}: ${styles.length} styles with their guitars and ${defaults.length} instruments, ${[...files.values()].reduce((n,x)=>n+x.length,0)} bytes`);
 }
+// For Sequence.exe on a computer without what was saved here.
+fs.writeFileSync(path.join(__dirname,'Saved rhythms.txt'),report.rhythms.map(x=>x+'\n').join(''));
 console.log('Parts in the picking roll: '+report.sung);
 console.log('Instruments as saved on this computer: '+(report.instruments.join(', ')||'none'));
 console.log('Guitars saved for a style: '+(report.guitars.join(', ')||'none'));

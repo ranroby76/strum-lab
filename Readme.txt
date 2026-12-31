@@ -1,4 +1,4 @@
-STRUM LAB    /    0.24.0
+STRUM LAB    /    0.24.1
 Windows x64    JUCE 9    Real-time synthesis
 
 Quick start
@@ -10,6 +10,29 @@ but chords use the new grips and strokes vary from bar to bar. The
 rhythms of a saved project stay as they were, including the untouched
 styles. The sound engine is new in 0.7, so they do sound different. Older
 versions cannot open projects saved by this one. Save a separate copy first.
+
+New in 0.24.1  New guitars in the installers
+The installers bring new default sounds for Twelve String Acoustic, Flamenco,
+Manouche, Greek Bouzouki, Baglama, Mandolin and Chonguri. The styles that play
+them follow. Delta Shuffle, Back Porch, Blues, Panduri Run, Guria Strings,
+Black Metal 1 and Iron Crawl have guitars of their own, and Panduri Run, Guria
+Strings, Metal 1 and Black Metal 1 new rhythms. The plugin is the same as 0.24.0.
+Where everything goes:
+  Windows   C:\Program Files\Common Files\VST3\Strum Lab.vst3
+            C:\Program Files\Fanan\Strum Lab             the app
+            C:\ProgramData\Fanan\Strum Lab               styles and sounds
+  macOS     /Library/Audio/Plug-Ins/VST3               the VST3
+            /Library/Audio/Plug-Ins/Components         the Audio Unit
+            /Applications                              the app
+            /Library/Application Support/Fanan/Strum Lab
+                                                       styles and sounds
+  Linux     ~/.vst3                                    the VST3
+            ~/.local/bin/strum-lab                     the app
+            ~/.local/share/Fanan/Strum Lab             styles and sounds
+            With "sudo ./install.sh --system": /usr/lib/vst3, /usr/local/bin
+            and /usr/local/share/Fanan/Strum Lab
+Styles and sounds are three folders: Styles, Style sounds and Default sounds.
+What you save yourself is in a folder of your own and is never touched.
 
 New in 0.24.0  One preset for the DAW
 For the DAW Strum Lab now has one preset: everything that is loaded, under the

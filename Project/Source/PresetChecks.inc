@@ -6,6 +6,8 @@
  for(int id=0;id<lib.size();id++)CHECK(!lib[id].filed);
  auto want=std::make_unique<Pattern>(),got=std::make_unique<Pattern>();std::vector<bool> seen(static_cast<size_t>(Library::capacity));int sounds=0,own=0,unknown=0;
  const File scratch=Defaults::elsewhere.getChildFile("presets");
+ // The rhythms that ship as the user saved them, by name. presets.cjs writes the list, for computers without the folder of the user.
+ StringArray saved;if(const auto path=SystemStats::getEnvironmentVariable("FANAN_SAVED",{});path.isNotEmpty()){CHECK(File(path).existsAsFile());File(path).readLines(saved);saved.removeEmptyStrings();}
  for(int n=2;n<argc;n++){
   const File root{String(argv[n])};auto filed=std::make_unique<Library>(lib);Presets::read(*filed,root);int here=0;
   for(int id=0;id<filed->size();id++){
@@ -17,6 +19,7 @@
    Presets::elsewhere=root;const File rhythm=Presets::style(id),guitar=Presets::guitar(id);CHECK(rhythm.existsAsFile()&&guitar.existsAsFile()&&StyleFile::partner(rhythm)==guitar);
    // A style the user saved over ships as saved, so there is nothing to compare it with.
    if(const File mine=File::getSpecialLocation(File::userApplicationDataDirectory).getChildFile("Fanan/Strum Live/Styles").getChildFile(Presets::place(id)+".fstyle");mine.existsAsFile()&&mine.hasIdenticalContentTo(rhythm)){std::cout<<"A rhythm as saved: "<<e.name<<std::endl;continue;}
+   if(saved.contains(e.name)){MemoryBlock data;Settings::Own o;Meter m;CHECK(rhythm.loadFileAsData(data)&&StyleFile::read(data,o,m)&&o.number==id&&o.name==lib[id].name);std::cout<<"A rhythm as saved: "<<e.name<<std::endl;continue;}
    CHECK(e.name==lib[id].name&&e.time==lib[id].time&&e.meter==lib[id].meter&&e.bpm==lib[id].bpm&&e.swing==lib[id].swing&&e.sixteenths==lib[id].sixteenths&&!e.missing);
    for(int p=0;p<7;p++)for(int f=0;f<2;f++){
     want->restore(id,p,f!=0);got->lay(e.sheets[p][f]);if(!want->sameHits(*got)){std::cerr<<e.name<<", "<<parts[p]<<(f?" fill":"")<<std::endl;CHECK(false);}

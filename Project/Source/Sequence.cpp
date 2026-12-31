@@ -70,6 +70,12 @@ int main(int argc,char** argv){
   }
   l.setPlayHead(nullptr);return 0;
  }
+ if(choice=="installed"){// After an installation: the plugin looks in the folder that was installed, and everything is there. installed <folder>
+  CHECK(argc>2);Presets::elsewhere=File();const File root=Presets::root();std::cout<<"The plugin looks in "<<root.getFullPathName()<<std::endl;CHECK(root==File(String(argv[2])));
+  int styles=0;for(int id=0;id<library().size();id++)if(library().has(id)){CHECK(library()[id].filed&&Presets::style(id).existsAsFile()&&Presets::guitar(id).existsAsFile());++styles;}
+  for(int g=0;g<modelCount;g++)CHECK(Presets::sound(g).existsAsFile());
+  std::cout<<styles<<" styles with their guitars and "<<modelCount<<" instruments are where they belong"<<std::endl;CHECK(styles==Library::capacity);return 0;
+ }
  if(choice=="presets")
 #include "PresetChecks.inc"
  if(choice=="old"){

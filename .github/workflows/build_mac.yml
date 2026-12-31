@@ -62,6 +62,7 @@ jobs:
         run: |
           SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
           check() { "$SEQUENCE" "$@" > check.log 2>&1 || { cat check.log; echo "::error::$1: $(tail -n 5 check.log | tr '\n' ' ')"; exit 1; }; cat check.log; }
+          export FANAN_SAVED="$PWD/Project/Saved rhythms.txt"
           check presets "$PWD/Presets"
           check 26
           check 9 0
@@ -128,9 +129,12 @@ jobs:
       - name: Try the installer
         run: |
           sudo installer -pkg "$PKG" -target /
+          OUT=build/Live_artefacts/Release
           diff -r Presets "/Library/Application Support/Fanan/Strum Lab"
-          test -d "/Library/Audio/Plug-Ins/VST3/Strum Lab.vst3"
-          test -d "/Applications/Strum Lab.app"
+          diff -r "$OUT/VST3/Strum Lab.vst3" "/Library/Audio/Plug-Ins/VST3/Strum Lab.vst3"
+          diff -r "$OUT/AU/Strum Lab.component" "/Library/Audio/Plug-Ins/Components/Strum Lab.component"
+          diff -r "$OUT/Standalone/Strum Lab.app" "/Applications/Strum Lab.app"
+          "$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)" installed "/Library/Application Support/Fanan/Strum Lab"
           killall -9 AudioComponentRegistrar 2>/dev/null || true
           sleep 2
           auval -v aumu FsL2 Fann || echo "::warning::auval did not pass the Audio Unit (see above)"

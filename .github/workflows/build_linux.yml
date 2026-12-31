@@ -49,6 +49,7 @@ jobs:
         run: |
           SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
           check() { xvfb-run -a "$SEQUENCE" "$@" > check.log 2>&1 || { cat check.log; echo "::error::$1: $(tail -n 5 check.log | tr '\n' ' ')"; exit 1; }; cat check.log; }
+          export FANAN_SAVED="$PWD/Project/Saved rhythms.txt"
           check presets "$PWD/Presets"
           check 26
           check 9 0
@@ -63,12 +64,24 @@ jobs:
           chmod +x "$PACKAGE/install.sh"
           if ldd "$OUT/Standalone/Strum Lab" | grep "not found"; then exit 1; fi
 
-          # Installed and removed once, in an empty home.
+          # Installed and removed once for everybody and once for one user, in an empty home.
+          # Each time every file has to be there, and the program has to find the presets.
+          SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
           export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          try() {
+            diff -r "$OUT/VST3/Strum Lab.vst3" "$1/Strum Lab.vst3"
+            cmp "$OUT/Standalone/Strum Lab" "$2/strum-lab"; test -x "$2/strum-lab"
+            diff -r Presets "$3"
+            xvfb-run -a "$SEQUENCE" installed "$3"
+          }
+          sudo "$PACKAGE/install.sh" --system
+          try /usr/lib/vst3 /usr/local/bin "/usr/local/share/Fanan/Strum Lab"
+          sudo "$PACKAGE/install.sh" --system --remove
+          test ! -e "/usr/lib/vst3/Strum Lab.vst3"; test ! -e "/usr/local/share/Fanan/Strum Lab"
           "$PACKAGE/install.sh"
-          diff -r Presets "$HOME/.local/share/Fanan/Strum Lab"
+          try "$HOME/.vst3" "$HOME/.local/bin" "$HOME/.local/share/Fanan/Strum Lab"
           "$PACKAGE/install.sh" --remove
-          test ! -e "$HOME/.vst3/Strum Lab.vst3"
+          test ! -e "$HOME/.vst3/Strum Lab.vst3"; test ! -e "$HOME/.local/share/Fanan/Strum Lab"
 
           tar -czf "$PACKAGE.tar.gz" "$PACKAGE"
 
