@@ -61,8 +61,10 @@ jobs:
       - name: Check the presets and projects
         run: |
           SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
-          "$SEQUENCE" presets "$PWD/Presets"
-          "$SEQUENCE" 26
+          check() { "$SEQUENCE" "$@" > check.log 2>&1 || { cat check.log; echo "::error::$1: $(tail -n 5 check.log | tr '\n' ' ')"; exit 1; }; cat check.log; }
+          check presets "$PWD/Presets"
+          check 26
+          check 9 0
 
       - name: Sign the plugins
         run: |

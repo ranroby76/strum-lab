@@ -1,6 +1,10 @@
 cmake_minimum_required(VERSION 3.22)
 project(FananLive VERSION 0.24.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
+# Sounds and projects keep negative values in single bytes. On ARM Linux a plain char has no sign.
+if(NOT MSVC)
+ add_compile_options(-fsigned-char)
+endif()
 set(JUCE_DIR "D:/workspace/JUCE" CACHE PATH "JUCE 9 source")
 add_subdirectory("${JUCE_DIR}" JUCE EXCLUDE_FROM_ALL)
 file(GLOB instrument_art CONFIGURE_DEPENDS "${CMAKE_CURRENT_SOURCE_DIR}/Art/Heroes/*.jpg")
