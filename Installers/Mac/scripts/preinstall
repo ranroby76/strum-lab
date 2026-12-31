@@ -1,6 +1,0 @@
-#!/bin/bash
-# The presets of an older version make room for the new ones. The plugin never writes here.
-# What the user saved is in ~/Library/Fanan/Strum Live and stays as it is.
-DATA="${3%/}/Library/Application Support/Fanan/Strum Lab"
-rm -rf "$DATA/Styles" "$DATA/Style sounds" "$DATA/Default sounds"
-exit 0

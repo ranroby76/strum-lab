@@ -27,10 +27,12 @@ Where everything goes:
             /Library/Application Support/Fanan/Strum Lab
                                                        styles and sounds
   Linux     ~/.vst3                                    the VST3
-            ~/.local/bin/strum-lab                     the app
+            ~/.local/bin                               the app
             ~/.local/share/Fanan/Strum Lab             styles and sounds
-            With "sudo ./install.sh --system": /usr/lib/vst3, /usr/local/bin
-            and /usr/local/share/Fanan/Strum Lab
+            For every user: /usr/lib/vst3, /usr/local/bin and
+            /usr/local/share/Fanan/Strum Lab
+The Windows installer (.msi) puts everything there by itself. The .dmg for the
+Mac and the .tar.gz for Linux have a README that says where to copy each folder.
 Styles and sounds are three folders: Styles, Style sounds and Default sounds.
 What you save yourself is in a folder of your own and is never touched.
 
@@ -863,9 +865,10 @@ name other places for the presets and the bank, for tests.
 The rhythm of a style that is out must not change, because projects only store
 what differs from it.
 
-Installers holds the scripts for the three systems. All take Presets as it is.
-Windows  dotnet build Installers\Windows\StrumLab.wixproj -c Release -p:Platform=x64
-macOS and Linux  the two workflows in .github, started by hand on GitHub.
+All three installers take Presets as it is, and are made the way Jay's are.
+Windows  dotnet build wix\StrumLab.wixproj -c Release -p:Platform=x64
+macOS (.dmg) and Linux (.tar.gz)  the two workflows in .github. GitHub runs them
+at every push, or by hand.
 
 Models.h contains the instrument definitions, tuning and patch parameters.
 Tone.h contains the acoustic bodies, the amplifier and the speaker.

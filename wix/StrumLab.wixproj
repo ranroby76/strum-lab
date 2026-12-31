@@ -1,13 +1,13 @@
 <!-- Strum Lab's installer for Windows, an MSI. Build the plugin first (Release), then from the
      folder above, online the first time (NuGet brings the WiX toolset):
-       dotnet build Installers\Windows\StrumLab.wixproj -c Release -p:Platform=x64
-     The result is Installers\Windows\bin\x64\Release\Strum-Lab-Setup-x64.msi.
+       dotnet build wix\StrumLab.wixproj -c Release -p:Platform=x64
+     The result is wix\bin\x64\Release\Strum-Lab-Setup-x64.msi.
      The version is read from Project\CMakeLists.txt. -->
 <Project Sdk="WixToolset.Sdk/5.0.2">
   <PropertyGroup>
     <Platform Condition="'$(Platform)' == ''">x64</Platform>
     <OutputName>Strum-Lab-Setup-$(Platform)</OutputName>
-    <LabRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..\..'))</LabRoot>
+    <LabRoot>$([System.IO.Path]::GetFullPath('$(MSBuildProjectDirectory)\..'))</LabRoot>
     <LabBuild Condition="'$(Platform)' == 'ARM64'">build-arm64</LabBuild>
     <LabBuild Condition="'$(Platform)' != 'ARM64'">build</LabBuild>
     <LabCMake>$([System.IO.File]::ReadAllText('$(LabRoot)\Project\CMakeLists.txt'))</LabCMake>

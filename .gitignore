@@ -10,5 +10,5 @@
 /Local styles/
 /assets/MIDI Library/
 # Made by the installers
-/Installers/Windows/bin/
-/Installers/Windows/obj/
+/wix/bin/
+/wix/obj/

@@ -1,21 +1,31 @@
-# Strum Lab for Linux (x86_64 and aarch64): the VST3, the app and the presets in a .tar.gz
-# with install.sh, which puts each in its place. Started by a version tag
-# like v0.24.0, or by hand from the Actions page.
-# After Cayman's build_linux.yml.
+# Strum Lab for Linux: Strum Lab.vst3, the app and the styles and sounds, for Intel/AMD (x86_64)
+# and ARM (aarch64), each packed in a .tar.gz with a README naming where each goes and the packages
+# it needs (read from the plugin itself, below).
+#
+# Jay's build_linux.yml (D:\workspace\SONIFY PLUGINS jay) with Strum Lab's names, app and presets.
+
 name: Build Linux
 
 on:
   push:
-    tags: ["v*"]
+    branches: [ main, master, ranroby76/supabase ]
+  pull_request:
+    branches: [ main, master, ranroby76/supabase ]
   workflow_dispatch:
 
 env:
+  PLUGIN_NAME: "Strum Lab"
+  # The name in file names. The version is read from Project/CMakeLists.txt.
+  FILE_NAME: "Strum-Lab"
   JUCE_VERSION: "9.0.7"
 
 jobs:
   build_linux:
-    name: Linux ${{ matrix.arch }}
+    name: Build Linux ${{ matrix.arch }} VST3 + App
     runs-on: ${{ matrix.runner }}
+
+    # Built natively on each kind of machine: Intel/AMD (x86_64) and ARM (aarch64). An ARM DAW
+    # loads ARM plugins only.
     strategy:
       fail-fast: false
       matrix:
@@ -26,26 +36,44 @@ jobs:
             arch: aarch64
 
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout Repository
+        uses: actions/checkout@v4
 
-      - name: Install dependencies
+      - name: Read the Version
+        run: echo "PLUGIN_VERSION=$(sed -n 's/.*FananLive VERSION \([0-9.]*\).*/\1/p' Project/CMakeLists.txt)" >> $GITHUB_ENV
+
+      # JUCE's Linux needs (JUCE/docs/Linux Dependencies.md): ALSA, JACK, X11 with XInput2
+      # (libxi-dev, which JUCE 9's juce_gui_basics includes), FreeType, fontconfig, EGL, GL.
+      # xvfb gives the checks below a screen.
+      - name: Install Dependencies
         run: |
           sudo apt-get update
           sudo apt-get install -y ninja-build cmake pkg-config xvfb \
             libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
             libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
-            libegl-dev libglu1-mesa-dev mesa-common-dev
+            libegl-dev libglu1-mesa-dev mesa-common-dev libcurl4-openssl-dev ladspa-sdk
+
+      - name: Setup sccache
+        uses: mozilla-actions/sccache-action@v0.0.7
 
       - name: Clone JUCE
-        run: git clone --depth 1 --branch "$JUCE_VERSION" https://github.com/juce-framework/JUCE.git libs/JUCE
+        run: |
+          git clone --depth 1 --branch ${{ env.JUCE_VERSION }} https://github.com/juce-framework/JUCE.git libs/JUCE
+          echo "JUCE ${{ env.JUCE_VERSION }} -> libs/JUCE"
+
+      - name: Configure CMake
+        run: |
+          cmake -S Project -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_C_COMPILER_LAUNCHER=sccache \
+            -DCMAKE_CXX_COMPILER_LAUNCHER=sccache \
+            -DJUCE_DIR="${{ github.workspace }}/libs/JUCE"
 
       - name: Build
-        run: |
-          cmake -S Project -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR="$PWD/libs/JUCE"
-          cmake --build build --parallel --target Live_VST3 Live_Standalone Sequence
+        run: cmake --build build --config Release --parallel --target Live_VST3 Live_Standalone Sequence
 
       # Every preset file against the program itself, and every setting saved and opened.
-      - name: Check the presets and projects
+      - name: Check Presets and Projects
         run: |
           SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
           check() { xvfb-run -a "$SEQUENCE" "$@" > check.log 2>&1 || { cat check.log; echo "::error::$1: $(tail -n 5 check.log | tr '\n' ' ')"; exit 1; }; cat check.log; }
@@ -54,39 +82,106 @@ jobs:
           check 26
           check 9 0
 
-      - name: Package
+      # Found by name; every library each one needs must be on the machine (one that isn't means
+      # a broken build).
+      - name: Verify Builds
+        id: find_plugins
         run: |
-          VERSION=$(sed -n 's/.*FananLive VERSION \([0-9.]*\).*/\1/p' Project/CMakeLists.txt)
-          PACKAGE="Strum-Lab-Linux-${{ matrix.arch }}-v$VERSION"
-          OUT=build/Live_artefacts/Release
-          mkdir "$PACKAGE"
-          cp -R "$OUT/VST3/Strum Lab.vst3" "$OUT/Standalone/Strum Lab" Presets Installers/Linux/install.sh Readme.txt "$PACKAGE/"
-          chmod +x "$PACKAGE/install.sh"
-          if ldd "$OUT/Standalone/Strum Lab" | grep "not found"; then exit 1; fi
+          VST3_PATH=$(find build -type d -name "${PLUGIN_NAME}.vst3" -path "*_artefacts*" | head -1)
+          APP_PATH=$(find build -type f -name "${PLUGIN_NAME}" -path "*_artefacts*" | head -1)
 
-          # Installed and removed once for everybody and once for one user, in an empty home.
-          # Each time every file has to be there, and the program has to find the presets.
+          if [ -z "$VST3_PATH" ] || [ -z "$APP_PATH" ]; then
+            echo "::error::VST3 ($VST3_PATH) or the app ($APP_PATH) NOT found"
+            find build -maxdepth 5 -path "*_artefacts*" | head -40
+            exit 1
+          fi
+
+          VST3_SO=$(find "$VST3_PATH" -name "*.so" | head -1)
+          echo "VST3: $VST3_PATH ($VST3_SO)"
+          echo "App: $APP_PATH"
+          file "$VST3_SO" "$APP_PATH"
+
+          for so in "$VST3_SO" "$APP_PATH"; do
+            if ldd "$so" | grep "not found"; then
+              echo "::error::$so needs libraries that aren't there"
+              exit 1
+            fi
+          done
+
+          echo "VST3_PATH=$VST3_PATH" >> $GITHUB_OUTPUT
+          echo "VST3_SO=$VST3_SO"     >> $GITHUB_OUTPUT
+          echo "APP_PATH=$APP_PATH"   >> $GITHUB_OUTPUT
+
+      - name: Package
+        env:
+          VST3_PATH: ${{ steps.find_plugins.outputs.VST3_PATH }}
+          VST3_SO: ${{ steps.find_plugins.outputs.VST3_SO }}
+          APP_PATH: ${{ steps.find_plugins.outputs.APP_PATH }}
+        run: |
+          PACKAGE="${FILE_NAME}-Linux-${{ matrix.arch }}-v${PLUGIN_VERSION}"
+          # The presets lie in Fanan/Strum Lab already, so that one folder is copied.
+          mkdir -p "$PACKAGE/VST3" "$PACKAGE/App" "$PACKAGE/Presets/Fanan/Strum Lab"
+          cp -R "$VST3_PATH" "$PACKAGE/VST3/"
+          cp "$APP_PATH" "$PACKAGE/App/"
+          cp -R Presets/. "$PACKAGE/Presets/Fanan/Strum Lab/"
+
+          # The packages its libraries come from (Ubuntu 24.04's names), for the README.
+          PACKAGES=$(ldd "$VST3_SO" | awk '/=> \// {print $3}' \
+                     | xargs -r -n1 dpkg -S 2>/dev/null | cut -d: -f1 | sort -u | tr '\n' ' ')
+
+          cat > "$PACKAGE/README.txt" << README
+          Strum Lab ${PLUGIN_VERSION} for Linux (${{ matrix.arch }}) - Fanan
+          ================================================
+
+          Strum Lab, the virtual guitarist: a strumming and picking sequencer with 30 synthesized
+          guitars and other plucked instruments.
+
+          Built on Ubuntu 24.04.
+
+          1. Copy each one to its folder:
+
+               VST3/Strum Lab.vst3  ->  ~/.vst3/
+               App/Strum Lab        ->  ~/.local/bin/
+               Presets/Fanan        ->  ~/.local/share/
+
+             (or /usr/lib/vst3, /usr/local/bin and /usr/local/share for every user), then restart
+             your DAW. Do not leave the presets out: they are the styles and sounds.
+
+          2. Install what it runs on, if your DAW doesn't have it already (Ubuntu 24.04 / Debian
+             names):
+
+               sudo apt install ${PACKAGES}
+
+          What you save in Strum Lab is in ~/.config/Fanan/Strum Live, apart from these.
+          README
+
+          tar -czf "${PACKAGE}.tar.gz" "$PACKAGE"
+          ls -lh "${PACKAGE}.tar.gz"
+
+      # As the README says: unpacked, and each one copied to its folder, once for one user and once
+      # for every user. The files have to be whole, and the program has to find the presets.
+      - name: Try the Package
+        run: |
+          PACKAGE="${FILE_NAME}-Linux-${{ matrix.arch }}-v${PLUGIN_VERSION}"
+          mkdir "$RUNNER_TEMP/open" && tar -xzf "$PACKAGE.tar.gz" -C "$RUNNER_TEMP/open"
+          P="$RUNNER_TEMP/open/$PACKAGE"; cat "$P/README.txt"
           SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
-          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          OUT="$PWD/build/Live_artefacts/Release"
           try() {
+            $4 mkdir -p "$1" "$2" "$3"
+            $4 cp -R "$P/VST3/Strum Lab.vst3" "$1/"; $4 cp "$P/App/Strum Lab" "$2/"; $4 cp -R "$P/Presets/Fanan" "$3/"
             diff -r "$OUT/VST3/Strum Lab.vst3" "$1/Strum Lab.vst3"
-            cmp "$OUT/Standalone/Strum Lab" "$2/strum-lab"; test -x "$2/strum-lab"
-            diff -r Presets "$3"
-            xvfb-run -a "$SEQUENCE" installed "$3"
+            cmp "$OUT/Standalone/Strum Lab" "$2/Strum Lab"; test -x "$2/Strum Lab"
+            diff -r Presets "$3/Fanan/Strum Lab"
+            xvfb-run -a "$SEQUENCE" installed "$3/Fanan/Strum Lab"
           }
-          sudo "$PACKAGE/install.sh" --system
-          try /usr/lib/vst3 /usr/local/bin "/usr/local/share/Fanan/Strum Lab"
-          sudo "$PACKAGE/install.sh" --system --remove
-          test ! -e "/usr/lib/vst3/Strum Lab.vst3"; test ! -e "/usr/local/share/Fanan/Strum Lab"
-          "$PACKAGE/install.sh"
-          try "$HOME/.vst3" "$HOME/.local/bin" "$HOME/.local/share/Fanan/Strum Lab"
-          "$PACKAGE/install.sh" --remove
-          test ! -e "$HOME/.vst3/Strum Lab.vst3"; test ! -e "$HOME/.local/share/Fanan/Strum Lab"
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          try /usr/lib/vst3 /usr/local/bin /usr/local/share sudo
+          try "$HOME/.vst3" "$HOME/.local/bin" "$HOME/.local/share" ""
 
-          tar -czf "$PACKAGE.tar.gz" "$PACKAGE"
-
-      - uses: actions/upload-artifact@v4
+      - name: Upload Package
+        uses: actions/upload-artifact@v4
         with:
-          name: Strum-Lab-Linux-${{ matrix.arch }}
-          path: Strum-Lab-Linux-*.tar.gz
+          name: ${{ env.FILE_NAME }}-Linux-${{ matrix.arch }}-v${{ env.PLUGIN_VERSION }}
+          path: ${{ env.FILE_NAME }}-Linux-${{ matrix.arch }}-v*.tar.gz
           if-no-files-found: error
