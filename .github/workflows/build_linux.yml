@@ -1,0 +1,77 @@
+# Strum Lab for Linux (x86_64 and aarch64): the VST3, the app and the presets in a .tar.gz
+# with install.sh, which puts each in its place. Started by a version tag
+# like v0.24.0, or by hand from the Actions page.
+# After Cayman's build_linux.yml.
+name: Build Linux
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+env:
+  JUCE_VERSION: "9.0.7"
+
+jobs:
+  build_linux:
+    name: Linux ${{ matrix.arch }}
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-24.04
+            arch: x86_64
+          - runner: ubuntu-24.04-arm
+            arch: aarch64
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ninja-build cmake pkg-config xvfb \
+            libasound2-dev libjack-jackd2-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev libxrender-dev libxi-dev \
+            libegl-dev libglu1-mesa-dev mesa-common-dev
+
+      - name: Clone JUCE
+        run: git clone --depth 1 --branch "$JUCE_VERSION" https://github.com/juce-framework/JUCE.git libs/JUCE
+
+      - name: Build
+        run: |
+          cmake -S Project -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DJUCE_DIR="$PWD/libs/JUCE"
+          cmake --build build --parallel --target Live_VST3 Live_Standalone Sequence
+
+      # Every preset file against the program itself, and every setting saved and opened.
+      - name: Check the presets and projects
+        run: |
+          SEQUENCE="$(find "$PWD/build" -type f -name Sequence -perm -u+x | head -1)"
+          xvfb-run -a "$SEQUENCE" presets "$PWD/Presets"
+          xvfb-run -a "$SEQUENCE" 26
+
+      - name: Package
+        run: |
+          VERSION=$(sed -n 's/.*FananLive VERSION \([0-9.]*\).*/\1/p' Project/CMakeLists.txt)
+          PACKAGE="Strum-Lab-Linux-${{ matrix.arch }}-v$VERSION"
+          OUT=build/Live_artefacts/Release
+          mkdir "$PACKAGE"
+          cp -R "$OUT/VST3/Strum Lab.vst3" "$OUT/Standalone/Strum Lab" Presets Installers/Linux/install.sh Readme.txt "$PACKAGE/"
+          chmod +x "$PACKAGE/install.sh"
+          if ldd "$OUT/Standalone/Strum Lab" | grep "not found"; then exit 1; fi
+
+          # Installed and removed once, in an empty home.
+          export HOME="$RUNNER_TEMP/home"; mkdir -p "$HOME"
+          "$PACKAGE/install.sh"
+          diff -r Presets "$HOME/.local/share/Fanan/Strum Lab"
+          "$PACKAGE/install.sh" --remove
+          test ! -e "$HOME/.vst3/Strum Lab.vst3"
+
+          tar -czf "$PACKAGE.tar.gz" "$PACKAGE"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Strum-Lab-Linux-${{ matrix.arch }}
+          path: Strum-Lab-Linux-*.tar.gz
+          if-no-files-found: error

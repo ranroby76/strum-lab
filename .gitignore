@@ -1,0 +1,14 @@
+# Built files
+/build*/
+/Project/build*/
+/Previous builds/
+*.exe
+*.vst3/
+*.raw
+/Listen */
+# Sources of the styles in Presets, for this computer only
+/Local styles/
+/assets/MIDI Library/
+# Made by the installers
+/Installers/Windows/bin/
+/Installers/Windows/obj/

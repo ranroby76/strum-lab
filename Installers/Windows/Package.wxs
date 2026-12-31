@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- What goes where:
+       Common Files\VST3\Strum Lab.vst3       the plugin
+       Program Files\Fanan\Strum Lab          the app, with an entry in the Start menu
+       ProgramData\Fanan\Strum Lab            Styles, Style sounds and Default sounds
+     The three preset folders are taken as they are in Presets, so nothing here changes when a
+     style is added. An update replaces them. What the user saves is in
+     AppData\Roaming\Fanan\Strum Live and is never touched, by install or uninstall. -->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:ui="http://wixtoolset.org/schemas/v4/wxs/ui">
+  <Package Name="Strum Lab" Manufacturer="Fanan" Version="$(var.Version)"
+           UpgradeCode="E802280E-97B6-4473-883A-DB4D18B75456" Scope="perMachine">
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of Strum Lab is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="CommonFiles64Folder">
+      <Directory Id="VST3Folder" Name="VST3">
+        <Directory Id="LabVst3" Name="Strum Lab.vst3" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="FananPrograms" Name="Fanan">
+        <Directory Id="LabApp" Name="Strum Lab" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="CommonAppDataFolder">
+      <Directory Id="FananData" Name="Fanan">
+        <Directory Id="LabPresets" Name="Strum Lab" />
+      </Directory>
+    </StandardDirectory>
+    <StandardDirectory Id="ProgramMenuFolder" />
+
+    <ComponentGroup Id="Vst3Files" Directory="LabVst3">
+      <Files Include="$(var.BuildDir)\VST3\Strum Lab.vst3\**" />
+    </ComponentGroup>
+    <ComponentGroup Id="AppFiles" Directory="LabApp">
+      <Component>
+        <File Id="AppExe" Source="$(var.BuildDir)\Standalone\Strum Lab.exe" KeyPath="yes">
+          <Shortcut Id="AppShortcut" Name="Strum Lab" Directory="ProgramMenuFolder" WorkingDirectory="LabApp" Advertise="yes" />
+        </File>
+      </Component>
+    </ComponentGroup>
+    <ComponentGroup Id="PresetFiles" Directory="LabPresets">
+      <Files Include="$(var.PresetDir)\**" />
+    </ComponentGroup>
+
+    <Feature Id="Main" Title="Strum Lab" Description="The styles, their guitars and the sounds of the instruments."
+             Display="expand" AllowAbsent="no" AllowAdvertise="no">
+      <ComponentGroupRef Id="PresetFiles" />
+      <Feature Id="Vst3" Title="VST3 plugin" Description="Strum Lab.vst3, in Common Files\VST3, where DAWs look for it." AllowAdvertise="no">
+        <ComponentGroupRef Id="Vst3Files" />
+      </Feature>
+      <Feature Id="App" Title="App" Description="Strum Lab without a DAW, with an entry in the Start menu." AllowAdvertise="no">
+        <ComponentGroupRef Id="AppFiles" />
+      </Feature>
+    </Feature>
+
+    <WixVariable Id="WixUILicenseRtf" Value="$(sys.SOURCEFILEDIR)License.rtf" />
+    <UI>
+      <ui:WixUI Id="WixUI_FeatureTree" />
+    </UI>
+  </Package>
+</Wix>

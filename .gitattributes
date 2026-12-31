@@ -1,0 +1,4 @@
+*.fstyle binary
+*.fpluck binary
+*.sh text eol=lf
+/Installers/Mac/scripts/* text eol=lf
