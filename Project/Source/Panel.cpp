@@ -1,5 +1,6 @@
 #include "Keyboard.h"
 #include "RegisterWindow.h"
+#include "Manual.h"
 #include <BinaryData.h>
 #include <utility>
 #include <numeric>
@@ -7,7 +8,7 @@ using namespace juce;
 namespace live {
 class Panel final:public AudioProcessorEditor,public Timer{
  Live& l;Settings& s;
- Image back,logo,portrait;Keyboard keys;RegisterWindow registerWindow;
+ Image back,logo,portrait;Keyboard keys;RegisterWindow registerWindow;std::unique_ptr<ManualWindow> manual;
  int portraitModel=-1;
  // Match by name so a different CMake file order never swaps instruments.
  // Decode only when the selected instrument changes, on the editor thread.
@@ -39,9 +40,10 @@ class Panel final:public AudioProcessorEditor,public Timer{
  // The second header, and the meter with the top and bottom of its scale.
  static constexpr int stripX=27,stripY=94,stripW=1866,stripH=80;
  // Both headers are centred on the Performance window. Above are the three pages and,
- // with the same size, the button that opens the Registration window. It is no page;
+ // with the same size, the buttons that open the manual and the Registration window.
+ // They are no pages;
  // below the tempo at the left, the style in the middle and the volume at the right.
- static constexpr int midX=619,midW=774,pageX=midX+5,pageStep=193,pageW=185;
+ static constexpr int midX=619,midW=774,pageX=midX+5,pageStep=154,pageW=147,manualTab=Live::pageCount,registerTab=manualTab+1;
  static constexpr int itemY=stripY+13,itemH=54,tempoX=37,tempoW=162,syncX=207,syncW=112,scaleX=331,scaleW=276,volX=1636,volW=247,levelX=1403,levelW=223;
  // The right end of the first header: Stop, which lights up for a moment, then the size of the window.
  static constexpr int edgeW=266,edgeX=levelX-10-edgeW,styleTitleW=edgeX-10-midX;
@@ -190,6 +192,11 @@ class Panel final:public AudioProcessorEditor,public Timer{
  bool onFill()const{return editFill||l.filling;}
  // The bar on display. Fills and shortened Parts have fewer to show.
  int bar(){return onFill()?0:std::min(page,pattern().length-1);}
+ // One manual for each open plugin window. It closes with it.
+ void openManual(){
+  if(!manual)manual=std::make_unique<ManualWindow>(*this,[self=SafePointer<Panel>(this)]{if(self){self->manual.reset();self->repaint();}});
+  manual->setMinimised(false);manual->setVisible(true);manual->toFront(true);
+ }
  // As long as this computer isn't registered, look every two seconds whether another plugin of the pack was.
  int askAgain=0;
  void followRegistration(){if(!Registration::get().registered()&&--askAgain<0){askAgain=48;Registration::get().check();}registerWindow.refresh();}
@@ -300,10 +307,11 @@ class Panel final:public AudioProcessorEditor,public Timer{
   int sel=s.guitar,st=s.style,p=l.activePart,b=s.base;
   const int view=l.view;
   box(midX,21,midW,59,Colour(0xff111921),10);
-  for(int i=0;i<Live::pageCount;i++)button(StringArray{"Play","Synthesis","Effects"}[i],pageX+i*pageStep,25,pageW,50,view==i,22);
+  for(int i=0;i<Live::pageCount;i++)button(StringArray{"Play","Synthesis","Effects"}[i],pageX+i*pageStep,25,pageW,50,view==i,21);
+  button("Manual",pageX+manualTab*pageStep,25,pageW,50,manual!=nullptr,21);
   {// The lamp: green when registered, gold while the demo pauses the sound.
-   const bool done=Registration::get().registered(),open=registerWindow.isVisible();const int x=pageX+Live::pageCount*pageStep;
-   button(done?"Registered":"Register",x,25,pageW,50,open,22);g.setColour(done?Colour(0xff98e0c0):l.resting?gold:pink);g.fillEllipse(float(x+pageW-17),32,9,9);
+   const bool done=Registration::get().registered(),open=registerWindow.isVisible();const int x=pageX+registerTab*pageStep;
+   button(done?"Registered":"Register",x,25,pageW,50,open,21);g.setColour(done?Colour(0xff98e0c0):l.resting?gold:pink);g.fillEllipse(float(x+pageW-14),30,8,8);
   }
   box(midX,itemY-2,styleTitleW,itemH+4,Colour(0xff111921),10);
   if(l.resting)lab("Demo pause. Register to play without it.",midX+10,itemY,styleTitleW-20,itemH,pink,22);else lab(s.nameOf(st),midX+10,itemY,styleTitleW-20,itemH,gold,27);
@@ -570,7 +578,7 @@ class Panel final:public AudioProcessorEditor,public Timer{
    else if(x>=tempoX&&x<tempoX+tempoW&&!l.synced){drag=8;initial=s.bpm;}
   }else if(y<headEnd){
    if(y>=25&&y<75&&x>=pageX&&(x-pageX)%pageStep<pageW){
-    const int n=(x-pageX)/pageStep;if(n<Live::pageCount)l.view=n;else if(n==Live::pageCount){registerWindow.open();repaint();return;}
+    const int n=(x-pageX)/pageStep;if(n<Live::pageCount)l.view=n;else if(n==manualTab){openManual();repaint();return;}else if(n==registerTab){registerWindow.open();repaint();return;}
    }
    if(x>=stopX&&x<stopX+stopW){l.panic=true;stopAt=std::max(1u,Time::getMillisecondCounter());}
    if(x>=sizeX&&x<sizeX+sizeW&&e.getNumberOfClicks()>=2)resize(Defaults::usualSize);

@@ -1,4 +1,4 @@
-STRUM LAB    /    0.24.1
+STRUM LAB    /    0.25.0
 Windows x64    JUCE 9    Real-time synthesis
 
 Quick start
@@ -10,6 +10,13 @@ but chords use the new grips and strokes vary from bar to bar. The
 rhythms of a saved project stay as they were, including the untouched
 styles. The sound engine is new in 0.7, so they do sound different. Older
 versions cannot open projects saved by this one. Save a separate copy first.
+
+New in 0.25.0  A manual in the plugin
+Manual, beside Effects, opens a window with twelve chapters, from the first chord
+to what to do when something isn't right. Click a chapter at its top. The text
+can be selected and copied, and the window can stay open while you play. All five
+buttons in the middle of the header have the same size. Sounds, styles and
+projects are the same as in 0.24.1.
 
 New in 0.24.1  New guitars in the installers
 The installers bring new default sounds for Twelve String Acoustic, Flamenco,
@@ -91,7 +98,7 @@ affected. The count is kept beside the licence file, in tries.txt.
 
 New in 0.21.0  Registration
 Strum Lab belongs to the Mad MIDI Machines pack. One serial unlocks all its
-plugins on one computer. Register, the fourth button beside Play, Synthesis
+plugins on one computer. Register, the last button beside Play, Synthesis
 and Effects, opens a window for it and no page. The lamp in the button is
 green once this computer is registered.
   1. Click Register and copy your User ID.
@@ -883,7 +890,7 @@ Player.h handles the plucked instrument, string zones, excitation and body.
 Parts.h contains the two MIDI zones and style grid, and in strumFall the
 strengths of the strings that built-in Parts come with. Plugin.cpp schedules
 the strokes and persists state. Panel.cpp, Designer.inc and
-Keyboard.h draw the views.
+Keyboard.h draw the views, and Manual.h has the manual with its window.
 Keep the first 30 instrument indices and the patch parameter order stable.
 Styles.h holds the original rhythms and MoreStyles.h those of 0.20.0, with the
 numbers from 156 on. New ones go to its end. Library.h loads Art/Performances.bin

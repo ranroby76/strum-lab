@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22)
-project(FananLive VERSION 0.24.1 LANGUAGES C CXX)
+project(FananLive VERSION 0.25.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 20)
 # Sounds and projects keep negative values in single bytes. On ARM Linux a plain char has no sign.
 if(NOT MSVC)

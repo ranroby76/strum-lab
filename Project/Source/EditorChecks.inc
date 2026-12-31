@@ -21,8 +21,8 @@
  }
  ui->setSize(1508,1080);
  auto section=[&](int i){gesture(700+i*159,131);};
- {// Three pages, eight sections. The fourth button opens a window and no page, see RegisterChecks. Changing sections must not touch the sound.
-  const int at[]={716,909,1102};for(int i=Live::pageCount;--i>=0;){gesture(at[i],48);CHECK(l.view==i);}
+ {// Three pages, eight sections. The other two buttons open windows and no page, see ManualChecks and RegisterChecks. Changing sections must not touch the sound.
+  const int at[]={697,851,1005};for(int i=Live::pageCount;--i>=0;){gesture(at[i],48);CHECK(l.view==i);}
   gesture(at[1],48);CHECK(l.view==Live::synthPage&&l.section==Live::stringsTab);
   MemoryBlock original,after;l.getStateInformation(original);
   for(int width:{670,1340,1508}){
@@ -37,7 +37,7 @@
     }
    }
   }
-  gesture(1102,48);gesture(909,48);CHECK(l.section==Live::outputTab);
+  gesture(1005,48);gesture(909,48);CHECK(l.section==Live::outputTab);
   l.getStateInformation(after);CHECK(original==after);
   auto& p=l.s.patches[0];
   auto checkKnob=[&](int id,int x,int y){
@@ -141,7 +141,7 @@
   l.s.guitar=0;
  }
  {// The Effects page takes no clicks meant for the pages below it.
-  gesture(1102,48);CHECK(l.view==Live::effectsPage);
+  gesture(1005,48);CHECK(l.view==Live::effectsPage);
   const int style=l.s.style,part=l.s.part,wave=l.s.patches[0][Wave],swing=l.s.swing16;
   l.preview=-1;gesture(1600,430);gesture(797,690);gesture(1136,424);gesture(1150,162);gesture(900,172,-32);CHECK(l.preview==-1);CHECK(l.s.style==style&&l.s.part==part&&l.s.patches[0][Wave]==wave&&l.s.swing16==swing);
   // The reverb: Mix was dragged just now. Then its switch, both types, and the last knob.

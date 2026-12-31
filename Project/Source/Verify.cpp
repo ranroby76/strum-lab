@@ -1,6 +1,7 @@
 #include <juce_audio_utils/juce_audio_utils.h>
 #include "Plugin.h"
 #include "RegisterWindow.h"
+#include "Manual.h"
 #include <iostream>
 #include <fstream>
 using namespace juce;
@@ -196,6 +197,7 @@ int main(int argc,char** argv){
 #include "StyleChecks.inc"
 #include "SoundChecks.inc"
 #include "RegisterChecks.inc"
+#include "ManualChecks.inc"
  l.view=Live::synthPage; if(argc>1){Image im=ui->createComponentSnapshot(ui->getLocalBounds());FileOutputStream out(File::getCurrentWorkingDirectory().getChildFile("outputs/Synthesis_040.png"));out.setPosition(0);out.truncate();CHECK(PNGImageFormat().writeImageToStream(im,out));} l.setPlayHead(nullptr);return 0;
 }
 
